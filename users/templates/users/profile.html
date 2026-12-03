@@ -1,0 +1,87 @@
+{% extends "blog/base.html" %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div class="content-section">
+        <div class="media">
+            <img class="rounded-circle account-img" src="{{ profile_user.profile.image.url }}">
+            <div class="media-body">
+                <h2 class="account-heading">{{ profile_user.username }}</h2>
+
+                <small class="text-secondary">Member since : {{ profile_user.date_joined }}</small>
+                {% if request.user == profile_user %}
+                    <p class="text-secondary">{{ profile_user.email }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if request.user == profile_user %}
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <fieldset class="form-group">
+                    <legend class="border-bottom mb-4">Profile Info</legend>
+                    {{ u_form|crispy }}
+                    {{ p_form|crispy }}
+                </fieldset>
+                <div class="form-group">
+                    <button class="btn btn-outline-info" type="submit">Update</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="content-section">
+        <h4>Games won</h4>
+        <p id="wins-summary" class="text-muted"></p>
+        <canvas id="wins-chart" height="120"
+                data-stats-url="{% url 'user-stats' username=request.resolver_match.kwargs.username %}"></canvas>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script>
+    (async function () {
+        const canvas = document.getElementById("wins-chart");
+        const response = await fetch(canvas.dataset.statsUrl);
+        const d = await response.json();
+
+        document.getElementById("wins-summary").textContent =
+            d.wins + " win(s) in " + d.total_games + " game(s)";
+        if (!d.games.length) return;
+
+        Chart.defaults.color = "#cfdde8";
+        new Chart(canvas, {
+            data: {
+                labels: d.games.map(g => g.title + " (" + g.date + ")"),
+                datasets: [
+                    {
+                        type: "bar",
+                        label: "Points in the game",
+                        data: d.games.map(g => g.points),
+                        backgroundColor: d.games.map(g => g.won ? "#5fd4ff" : "#2b4b5f"),
+                    },
+                    {
+                        type: "line",
+                        label: "Total wins",
+                        data: d.games.map(g => g.cumulative_wins),
+                        borderColor: "#e6f6ff",
+                        tension: 0.2,
+                    },
+                ],
+            },
+            options: {
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            afterBody: (items) => {
+                                const g = d.games[items[0].dataIndex];
+                                return "Rank " + g.rank + " / " + g.players + (g.won ? " (win)" : "");
+                            },
+                        },
+                    },
+                },
+            },
+        });
+    })();
+    </script>
+{% endblock content %}

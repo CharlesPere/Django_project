@@ -1,0 +1,14 @@
+{% for p in players %}
+    <div class="form-check">
+        <input class="form-check-input" type="radio" name="alias"
+               id="vote-{{ p.alias }}" value="{{ p.alias }}"
+               {% if p.alias == my_vote %}checked{% endif %}
+               {% if not can_vote or p.alias == display_alias %}disabled{% endif %}>
+        <label class="form-check-label" for="vote-{{ p.alias }}">
+            {{ p.alias }}
+            {% if p.alias == display_alias %}<small class="text-muted">(you)</small>{% endif %}
+        </label>
+    </div>
+{% empty %}
+    <p class="text-muted">No players yet.</p>
+{% endfor %}

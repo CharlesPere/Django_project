@@ -1,0 +1,199 @@
+{% extends "blog/base.html" %}
+
+{% block content %}
+
+    <div class="row">
+        <!-- Chat -->
+        <div class="col-md-8">
+            <article class="media content-section">
+                <div class="media-body">
+                    <h2>
+                        <a class="article-title" href="{% url 'post-detail' post.id %}">
+                            {{ post.title }}
+                        </a>
+                    </h2>
+
+                    <p class="article-content">{{ post.content }}</p>
+
+                    <div class="chat-container">
+                        {% block game_messages %}
+                        {% endblock game_messages %}
+                    </div>
+
+                    <form method="POST" id="chat-form">
+                        {% csrf_token %}
+
+                        <p>Your name : {{ display_alias }}</p>
+                        {{ form.message }}
+
+                        <input class="btn btn-secondary btn-sm mt-1 mb-1"
+                               type="submit" value="send">
+
+                        {% if post.allow_agents %}
+                            {{ form.ia }}
+                        {% endif %}
+                    </form>
+                </div>
+            </article>
+        </div>
+
+        <!-- Votes -->
+        <div class="col-md-4">
+            <div class="content-section">
+                <h3>Votes</h3>
+
+                <div class="mb-3">
+                    <div>Round <strong id="round-label">{{ game.round_number }}</strong> / {{ post.rounds }}</div>
+                    <div id="timer" style="font-size:2rem; font-weight:bold;">2:00</div>
+                    <div id="lobby" class="text-muted" {% if game.started %}style="display:none;"{% endif %}>
+                        Waiting for players: {{ players_on }} / {{ post.min_players }}
+                    </div>
+                    <div id="game-over" class="text-muted" style="display:none;">Game over</div>
+                    <div id="delete-notice" class="text-muted" style="display:none;"></div>
+                </div>
+
+                <p class="text-muted">
+                    To vote you must send a message in the chat
+                </p>
+
+                <form id="vote-form">
+                    {% csrf_token %}
+                    <div id="players-list">
+                        {% include "blog/players_vote.html" %}
+                    </div>
+                </form>
+
+                <hr>
+                <div id="last-winner" class="text-muted mb-2"></div>
+                <h5 id="scores-title" style="display:none;">Final ranking</h5>
+                <ul id="scoreboard" class="list-unstyled"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        const chat = document.getElementById("chat-messages");
+        const form = document.getElementById("chat-form");
+        const voteForm = document.getElementById("vote-form");
+        const input = form.querySelector("input[name='message']");
+        const scrollDown = () => { if (chat) chat.scrollTo({ top: chat.scrollHeight }); };
+        scrollDown();
+
+        // ---------- Envoi d'un message (AJAX) ----------
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+                const response = await fetch(window.location.pathname, {
+                    method: "POST",
+                    body: new FormData(form),
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                });
+                if (!response.ok && response.status !== 400 && response.status !== 403) {
+                    throw new Error("Server error " + response.status);
+                }
+                const data = await response.json();
+                if (data.ok) {
+                    chat.innerHTML = data.html;
+                    input.value = "";
+                    scrollDown();
+                    const list = document.getElementById("players-list");
+                    if (data.players_html && list) list.innerHTML = data.players_html;
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Message not displayed: " + err.message);
+            }
+            input.focus({ preventScroll: true });
+        });
+
+        // ---------- Vote : le dernier choix compte, décompte en fin de round ----------
+        voteForm.addEventListener("change", async (e) => {
+            if (e.target.name !== "alias") return;
+            const response = await fetch("{% url 'game-vote' post.id %}", {
+                method: "POST",
+                body: new FormData(voteForm),
+            });
+            const data = await response.json();
+            if (!data.ok) alert(data.error);
+        });
+
+        // ---------- Chrono et état du jeu ----------
+        const timerEl = document.getElementById("timer");
+        const scoreEl = document.getElementById("scoreboard");
+        let currentRound = {{ game.round_number }};
+        let deadline = Date.now() + {{ game.seconds_left }} * 1000;
+        let finished = {{ game.finished|yesno:"true,false" }};
+        let started = {{ game.started|yesno:"true,false" }};
+        let syncing = false;
+        const lobbyEl = document.getElementById("lobby");
+
+        // Salle d'attente : chat et votes bloqués tant que la partie n'a pas démarré
+        if (!started) {
+            document.querySelectorAll("#chat-form input, #chat-form select, #vote-form input")
+                .forEach(el => el.disabled = true);
+        }
+
+        function renderTimer() {
+            if (!started) { timerEl.textContent = "--:--"; return; }
+            const s = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            timerEl.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+            if (s === 0 && !finished && !syncing) sync();
+        }
+
+        function lockGame() {
+            document.getElementById("game-over").style.display = "block";
+            document.querySelectorAll("#chat-form input, #chat-form select, #vote-form input")
+                .forEach(el => el.disabled = true);
+        }
+
+        async function sync() {
+            syncing = true;
+            try {
+                const response = await fetch("{% url 'game-state' post.id %}");
+                if (response.status === 404) { window.location.href = "{% url 'blog-home' %}"; return; }
+                const d = await response.json();
+                if (d.deleted) { window.location.href = "{% url 'blog-home' %}"; return; }
+                if (d.round !== currentRound) { location.reload(); return; }
+                if (d.started !== started) { location.reload(); return; }   // la partie vient de démarrer
+                if (!started) {
+                    lobbyEl.textContent = "Waiting for players: " + d.players_on + " / " + d.min_players;
+                    return;
+                }
+
+                finished = d.finished;
+                deadline = Date.now() + d.seconds_left * 1000;
+
+                document.getElementById("last-winner").textContent =
+                    d.last_winner ? "Last round winner: " + d.last_winner : "";
+
+                scoreEl.innerHTML = "";
+                document.getElementById("scores-title").style.display = d.finished ? "block" : "none";
+                d.scores.forEach(p => {
+                    const li = document.createElement("li");
+                    li.textContent = p.name + " : " + p.score;
+                    scoreEl.appendChild(li);
+                });
+
+                if (finished) {
+                    lockGame();
+                    const notice = document.getElementById("delete-notice");
+                    notice.style.display = "block";
+                    notice.textContent = "This game will be deleted in " + d.delete_in + "s";
+                }
+            } catch (err) {
+                console.error(err);
+            } finally {
+                syncing = false;
+            }
+        }
+
+        setInterval(renderTimer, 250);
+        setInterval(sync, 3000);   // continue après la fin : c'est lui qui déclenche la suppression
+        renderTimer();
+        sync();
+    })();
+    </script>
+{% endblock content %}

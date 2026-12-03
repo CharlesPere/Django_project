@@ -1,0 +1,11 @@
+{% for msg in chat_messages %}
+    <div class="message">
+        {% if msg.alias %}
+            <a class="username" href="{% url 'player-profile' post.id msg.alias %}">[{{ msg.display_name }}]</a>
+        {% else %}
+            <span class="username">[{{ msg.display_name }}]</span>
+        {% endif %}
+        <span class="separator">:</span>
+        <span class="content">{{ msg.message }}</span>
+    </div>
+{% endfor %}
