@@ -31,56 +31,36 @@
     </div>
 
     <div class="content-section">
-        <h4>Games won</h4>
-        <p id="wins-summary" class="text-muted"></p>
-        <canvas id="wins-chart" height="120"
-                data-stats-url="{% url 'user-stats' username=request.resolver_match.kwargs.username %}"></canvas>
+        <h4>Games per day</h4>
+        <p id="stats-empty" class="text-muted" style="display:none;">No finished game yet.</p>
+        <canvas id="games-chart" height="120"
+                data-stats-url="{% url 'user-stats' profile_user.username %}"></canvas>
     </div>
-
+    
+    <!-- Done with AI 
+    	show the graphic of numbers games played and won  -->
+    	
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     <script>
     (async function () {
-        const canvas = document.getElementById("wins-chart");
-        const response = await fetch(canvas.dataset.statsUrl);
-        const d = await response.json();
-
-        document.getElementById("wins-summary").textContent =
-            d.wins + " win(s) in " + d.total_games + " game(s)";
-        if (!d.games.length) return;
+        const canvas = document.getElementById("games-chart");
+        const d = await (await fetch(canvas.dataset.statsUrl)).json();
+        if (!d.days.length) {
+            document.getElementById("stats-empty").style.display = "block";
+            return;
+        }
 
         Chart.defaults.color = "#cfdde8";
         new Chart(canvas, {
+            type: "bar",
             data: {
-                labels: d.games.map(g => g.title + " (" + g.date + ")"),
+                labels: d.days,
                 datasets: [
-                    {
-                        type: "bar",
-                        label: "Points in the game",
-                        data: d.games.map(g => g.points),
-                        backgroundColor: d.games.map(g => g.won ? "#5fd4ff" : "#2b4b5f"),
-                    },
-                    {
-                        type: "line",
-                        label: "Total wins",
-                        data: d.games.map(g => g.cumulative_wins),
-                        borderColor: "#e6f6ff",
-                        tension: 0.2,
-                    },
+                    { label: "Games played", data: d.played, backgroundColor: "#2b4b5f" },
+                    { label: "Games won", data: d.won, backgroundColor: "#5fd4ff" },
                 ],
             },
-            options: {
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-                plugins: {
-                    tooltip: {
-                        callbacks: {
-                            afterBody: (items) => {
-                                const g = d.games[items[0].dataIndex];
-                                return "Rank " + g.rank + " / " + g.players + (g.won ? " (win)" : "");
-                            },
-                        },
-                    },
-                },
-            },
+            options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
         });
     })();
     </script>

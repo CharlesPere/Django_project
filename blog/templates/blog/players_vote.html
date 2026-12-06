@@ -1,12 +1,12 @@
-{% for p in players %}
+{% for alias in players %}
     <div class="form-check">
         <input class="form-check-input" type="radio" name="alias"
-               id="vote-{{ p.alias }}" value="{{ p.alias }}"
-               {% if p.alias == my_vote %}checked{% endif %}
-               {% if not can_vote or p.alias == display_alias %}disabled{% endif %}>
-        <label class="form-check-label" for="vote-{{ p.alias }}">
-            {{ p.alias }}
-            {% if p.alias == display_alias %}<small class="text-muted">(you)</small>{% endif %}
+               id="vote-{{ alias }}" value="{{ alias }}"
+               {% if alias == my_vote %}checked{% endif %}
+               {% if not can_vote or alias == display_alias %}disabled{% endif %}>
+        <label class="form-check-label" for="vote-{{ alias }}">
+            {{ alias }}
+            {% if alias == display_alias %}<small class="text-muted">(you)</small>{% endif %}
         </label>
     </div>
 {% empty %}

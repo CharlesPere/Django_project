@@ -3,9 +3,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from .forms import UserRegisterForm, UserUpdateForm, ProfileUpdateForm
 from django.contrib.auth.models import User
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.views.generic import DetailView
-from blog.models import Game, RandomName
 
 
 def register(request):
@@ -50,14 +47,3 @@ def user_profile(request, username):
         'p_form': p_form,
     }
     return render(request, 'users/profile.html', context)
-
-
-class PlayerProfileView(LoginRequiredMixin, DetailView):
-    template_name = "users/player_profile.html"
-    context_object_name = "player"
-
-    def get_object(self, queryset=None):
-        game = get_object_or_404(Game, post_id=self.kwargs["pk"])
-        return get_object_or_404(
-            RandomName, game=game, round=game.round_number, name=self.kwargs["alias"]
-        )

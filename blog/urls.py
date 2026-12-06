@@ -1,20 +1,19 @@
 from django.urls import path
+
 from . import views
-from .views import PostListView, PostDetailView, PostCreateView, PostUpdateView, PostDeleteView, PlayGameView, VoteView, GameStateView, UserStatsView, GraphAllView
 
 urlpatterns = [
-    path('', PostListView.as_view(), name='blog-home'),
-    path('chat/', views.message_64, name='chat'),
-    path('post/<int:pk>/', PostDetailView.as_view(), name='post-detail'),
-    path('post/<int:pk>/play/', PlayGameView.as_view(), name='post-play'),
-    path("post/<int:pk>/vote/", VoteView.as_view(), name='game-vote'),
-    path("post/<int:pk>/state/", GameStateView.as_view(), name='game-state'),
-    path("user/<str:username>/stats/", UserStatsView.as_view(), name="user-stats"),
-    path("stats/", GraphAllView.as_view(), name="graph-all"),
-
-    path('post/new/', PostCreateView.as_view(), name='post-create'),
-    path('post/<int:pk>/update/', PostUpdateView.as_view(), name='post-update'),
-    path('post/<int:pk>/delete/', PostDeleteView.as_view(), name='post-delete'),
-    path('about/', views.about, name='blog-about'),
+    path("", views.PostListView.as_view(), name="blog-home"),
+    path("finished/", views.FinishedGamesView.as_view(), name="finished-games"),
+    path("post/new/", views.PostCreateView.as_view(), name="post-create"),
+    path("post/<int:pk>/", views.PostDetailView.as_view(), name="post-detail"),
+    path("post/<int:pk>/update/", views.PostUpdateView.as_view(), name="post-update"),
+    path("post/<int:pk>/delete/", views.PostDeleteView.as_view(), name="post-delete"),
+    path("post/<int:pk>/play/", views.PlayGameView.as_view(), name="post-play"),
+    path("post/<int:pk>/vote/", views.VoteView.as_view(), name="game-vote"),
+    path("post/<int:pk>/state/", views.GameStateView.as_view(), name="game-state"),
+    path("post/<int:pk>/recap/", views.GameRecapView.as_view(), name="game-recap"),
+    path("user/<str:username>/stats/", views.UserStatsView.as_view(), name="user-stats"),
+    path("stats/", views.GraphAllView.as_view(), name="graph-all"),
+    path("about/", views.about, name="blog-about"),
 ]
-

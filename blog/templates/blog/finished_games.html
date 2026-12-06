@@ -1,0 +1,28 @@
+{% extends "blog/base.html" %}
+<!-- Done with AI
+ show a recap of the game, the votes and messages of every round -->
+
+{% block content %}
+    <h2 class="mb-3">Finished games</h2>
+    {% for game in games %}
+        <article class="media content-section">
+            <div class="media-body">
+                <div class="article-metadata">
+                    <small class="text-muted">Finished on {{ game.finished_at|date:"d/m/Y H:i" }}</small>
+                </div>
+                <h3><a class="article-title" href="{% url 'game-recap' game.post_id %}">{{ game.post.title }}</a></h3>
+                <p class="article-content">{{ game.post.content }}</p>
+                <p class="text-muted">
+                    Winner :
+                    {% if game.winner %}
+                        <a href="{% url 'user-profile' game.winner.username %}">{{ game.winner.username }}</a>
+                    {% else %}
+                        none (tie)
+                    {% endif %}
+                </p>
+            </div>
+        </article>
+    {% empty %}
+        <p class="text-muted">No finished game yet.</p>
+    {% endfor %}
+{% endblock content %}

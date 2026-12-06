@@ -29,6 +29,7 @@
 	            <div class="collapse navbar-collapse" id="navbarToggle">
 	                <div class="navbar-nav mr-auto">
 	                    <a class="nav-item nav-link" href="{% url 'blog-home' %}">Home</a>
+	                    <a class="nav-item nav-link" href="{% url 'finished-games' %}">Finished games</a>
 	                    <a class="nav-item nav-link" href="{% url 'blog-about' %}">About</a>
 	                </div>
 	                
@@ -62,16 +63,14 @@
 	        {% if request.path == "/" %}
 	        <div class="col-md-4">
 	            <div class="content-section">
-	            	<h3>Our Sidebar</h3>
-	            	<p class='text-muted'>You can put any information here you'd like</p>
+	            	<h3>HELB Incognito</h3>
+	            	<p class='text-muted'>Join a game, chat anonymously and vote!</p>
 	            	    <ul class="list-group">
-	            	        <li class="list-group-item list-group-item-light">Number of games : {{ posts.count }}</li>
-	            	        <li class="list-group-item list-group-item-light">Number of players online : {{ users_count }}</li>
+	            	        <li class="list-group-item list-group-item-light">Open games : {{ posts|length }}</li>
+	            	        <li class="list-group-item list-group-item-light">Registered players : {{ users_count }}</li>
+	            	        <li class="list-group-item list-group-item-light"><a href="{% url 'finished-games' %}">Finished games</a></li>
 	            	        <li class="list-group-item list-group-item-light"><a href="{% url 'graph-all' %}">View graphic</a></li>
 	            	    </ul>
-	            	<div>
-		            	<a class="btn btn-secondary btn-sm mt-1 mb-1" href="{% url 'chat' %}">Helb Plays Poke Clash</a>
-		            </div>
 	            </div>
 	        </div> 
 	        {% endif %}

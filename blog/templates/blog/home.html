@@ -6,16 +6,18 @@
             <img class="rounded-circle article-img" src="{{ post.author.profile.image.url }}">
             <div class="media-body">
                 <div class="article-metadata">
-      		        <a class="mr-2" href="{% url 'user-profile' post.author.username %}">{{ post.author }}</a>
-      		        <small class="text-muted">{{ post.date_posted|date:"F d, Y" }}</small>
-                    <p class="game-status-label" >
-                        {% if post.players_on == null %} 0 
-                        {% else %} {{ post.players_on }} 
-                        {% endif %} / {{ post.min_players }}</p>
+                    <a class="mr-2" href="{% url 'user-profile' post.author.username %}">{{ post.author }}</a>
+                    <small class="text-muted">{{ post.date_posted|date:"F d, Y" }}</small>
+                    <p class="game-status-label">
+                        Players : {{ post.players_count }} / {{ post.min_players }} min
+                        {% if post.game.started %}(in progress){% else %}(waiting){% endif %}
+                    </p>
                 </div>
                 <h2><a class="article-title" href="{% url 'post-detail' post.id %}">{{ post.title }}</a></h2>
                 <p class="article-content">{{ post.content }}</p>
             </div>
-	    </article>
+        </article>
+    {% empty %}
+        <p class="text-muted">No open game. Create one with "New Game"!</p>
     {% endfor %}
 {% endblock content %}
