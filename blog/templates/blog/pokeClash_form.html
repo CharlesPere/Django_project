@@ -1,0 +1,27 @@
+{% extends "blog/base.html" %}
+
+{% block content %}
+	<form method="GET" action="{% url 'chat' %}">
+	    <div class="col-md-8">
+	        <p class='text-muted'>You can write a message</p>
+	          	
+	        <input type="text" name="message" required>
+	    	<button class="btn btn-secondary btn-sm mt-1 mb-1" type="submit" value="send">Send</button>
+	    </div>
+	</form>
+	
+	<form method="GET" action="{% url 'chat' %}">
+	    <div>
+		<span class='text-muted'>You can send an automatic message</span>
+		<button class="btn btn-secondary btn-sm mt-1 mb-1" type="submit" name="blue_sky" value="1">Blue Sky</button>
+	    </div>
+	</form>
+	<br>
+
+	{% if resultat %}
+    	<p>Response : {{ resultat }}</p>
+	{% endif %}
+	<div>
+	    <a href="{{ site_url }}" target="_blank" rel="noopener">Voir le chat</a>
+	</div>
+{% endblock content %}

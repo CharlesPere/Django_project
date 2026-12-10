@@ -17,7 +17,16 @@ from django.views.generic.edit import FormMixin
 from .forms import MessageForm, PostForm
 from .models import Game, GamePlayer, GameResult, Message, Post, RandomName, Vote
 
+import base64
+import requests
+import webbrowser
+from my_django import settings
+
+
 CHAT_HISTORY = 50   # nombre de messages affichés dans le chat
+
+HELB_SITE_URL = "https://helbplays2627.alwaysdata.net/"
+HELB_CHAT_URL = HELB_SITE_URL + "chat.php"
 
 
 # ---------------------------------------------------------------- parties (CRUD)
@@ -273,7 +282,7 @@ class GameRecapView(LoginRequiredMixin, DetailView):
 
 class UserStatsView(LoginRequiredMixin, View):
     """Parties jouées et gagnées par jour (graphique de la page de profil)."""
-
+    
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         rows = (
@@ -310,7 +319,48 @@ class GraphAllView(LoginRequiredMixin, TemplateView):
             for r in rows
         ]
         return context
+        
+#---------------------------------- extension
 
+
+def envoyer_message_chat(message):
+    """Encode le message en base64 et l'envoie au chat. Renvoie un texte de résultat."""
+    message64 = base64.b64encode(message.encode("utf-8")).decode("ascii")
+    params = {
+        "uid": settings.HELB_CHAT_UID,
+        "key": settings.HELB_CHAT_KEY,
+        "message": message64,
+    }
+    try:
+        reponse = requests.get(HELB_CHAT_URL, params=params, timeout=10)
+        reponse.raise_for_status()
+    except requests.RequestException as e:
+        return f"Erreur : {e}"
+    return "Message sent !"
+
+
+def message_64(request):
+    resultat = None
+
+    if "blue_sky" in request.GET:                 # bouton "Blue sky"
+        resultat = envoyer_message_chat("blue sky")
+
+    elif "message" in request.GET:                # bouton "Envoyer"
+        message = request.GET.get("message", "").strip()
+        if message:
+            resultat = envoyer_message_chat(message)
+        else:
+            resultat = "The message is empty."
+
+    # sinon : simple affichage de la page, on n'envoie rien
+
+    return render(
+        request,
+        "blog/pokeClash_form.html",
+        {"resultat": resultat, "site_url": HELB_SITE_URL},
+    )
+
+#----------------------------------
 
 def about(request):
     return render(request, "blog/about.html", {"title": "About"})

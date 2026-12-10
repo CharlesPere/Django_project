@@ -131,6 +131,10 @@ CRISPY_TEMPLATE_PACK = 'bootstrap4'
 LOGIN_REDIRECT_URL = "blog-home"
 LOGIN_URL = 'login'
 
+HELB_CHAT_UID = '18',
+HELB_CHAT_KEY = 'AbAp39YYGnxEfY3Qs7IK8mRXH',
+
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
